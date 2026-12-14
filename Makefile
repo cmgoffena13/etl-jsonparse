@@ -1,5 +1,6 @@
 install:
 	cargo build
+	prek install
 
 format:
 	cargo fmt
