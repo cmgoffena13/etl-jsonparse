@@ -10,38 +10,37 @@ Parse JSON into tabular datasets using pydantic or sqlmodel models.
 
 ```python
 class Invoice(SQLModel, table=True):
-    id: str = Field(primary_key=True, alias="root.id")
-    total_amount: float = Field(alias="root.total_amount")
-    latitude: Optional[float] = Field(alias="root.geo.latitude", nullable=True)
-    longitude: Optional[float] = Field(alias="root.geo.longitude", nullable=True)
+    id: str = Field(primary_key=True, alias="id")
+    total_amount: float = Field(alias="total_amount")
+    latitude: Optional[float] = Field(alias="geo.latitude", nullable=True)
+    longitude: Optional[float] = Field(alias="geo.longitude", nullable=True)
 
 
 class InvoiceItem(SQLModel, table=True):
-    invoice_id: str = Field(foreign_key="invoice.id", alias="root.id")
-    id: str = Field(primary_key=True, alias="root.invoice_items[*].id")
-    sku: str = Field(alias="root.invoice_items[*].sku")
+    invoice_id: str = Field(foreign_key="invoice.id", alias="id")
+    id: str = Field(primary_key=True, alias="invoice_items[*].id")
+    sku: str = Field(alias="invoice_items[*].sku")
     description: Optional[str] = Field(
-        alias="root.invoice_items[*].description", nullable=True
+        alias="invoice_items[*].description", nullable=True
     )
-    quantity: int = Field(alias="root.invoice_items[*].quantity")
-    unit_price: float = Field(alias="root.invoice_items[*].unit_price")
-    tags: Optional[str] = Field(alias="root.invoice_items[*].tags", nullable=True)
+    quantity: int = Field(alias="invoice_items[*].quantity")
+    unit_price: float = Field(alias="invoice_items[*].unit_price")
+    tags: Optional[str] = Field(alias="invoice_items[*].tags", nullable=True)
 
 
 class InvoiceItemTransaction(SQLModel, table=True):
     tx_id: str = Field(
-        primary_key=True, alias="root.invoice_items[*].transactions[*].tx_id"
+        primary_key=True, alias="invoice_items[*].transactions[*].tx_id"
     )
     invoice_item_id: str = Field(
-        foreign_key="invoiceitem.id", alias="root.invoice_items[*].id"
+        foreign_key="invoiceitem.id", alias="invoice_items[*].id"
     )
-    invoice_id: str = Field(foreign_key="invoice.id", alias="root.id")
-    amount: float = Field(alias="root.invoice_items[*].transactions[*].amount")
+    invoice_id: str = Field(foreign_key="invoice.id", alias="id")
+    amount: float = Field(alias="invoice_items[*].transactions[*].amount")
     payment_method: str = Field(
-        alias="root.invoice_items[*].transactions[*].payment_method"
+        alias="invoice_items[*].transactions[*].payment_method"
     )
-    timestamp: datetime = Field(alias="root.invoice_items[*].transactions[*].timestamp")
-```
+    timestamp: datetime = Field(alias="invoice_items[*].transactions[*].timestamp"```
 
 2. Parse the JSON records into the model formats
 ```python
@@ -64,3 +63,9 @@ invoice_item_records = parsed_records[InvoiceItem.__name__]
 
 invoice_item_transaction_records = parsed_records[InvoiceItemTransaction.__name__]
 ```
+
+## Need To Know
+
+1. Use the `[*]` syntax to represent JSON arrays.
+2. If you designate a field that actually is a `key:value` pair instead of a value, it will cast it as a string value.
+3. Respect the grain. Understand that the lowest nest (`[*]`) you go down into it is the lowest granularity of the model.

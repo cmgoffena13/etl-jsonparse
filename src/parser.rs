@@ -33,12 +33,13 @@ impl JsonParser {
                     field.name
                 )));
             }
-            seen_aliases.insert(field.alias.clone());
+            let rooted_alias = Self::rooted_alias(&field.alias);
+            seen_aliases.insert(rooted_alias.clone());
             let has_wildcard = field.alias.contains("[*]");
             if has_wildcard {
-                wildcard_aliases.push(field.alias.clone());
+                wildcard_aliases.push(rooted_alias);
             } else {
-                aliases.push(field.alias.clone());
+                aliases.push(rooted_alias);
             }
             cached_models_fields
                 .get_mut(model.name.as_str())
@@ -145,6 +146,10 @@ impl JsonParser {
         })
     }
 
+    fn rooted_alias(alias: &str) -> String {
+        format!("root.{alias}")
+    }
+
     fn fullmatch(pattern: &Regex, path: &str) -> bool {
         pattern
             .find(path)
@@ -202,9 +207,10 @@ impl JsonParser {
     ) -> Result<Value, Box<dyn std::error::Error>> {
         let mut data = serde_json::Map::new();
         for field in &self.cached_models_fields[model_name] {
-            let mut key = field.alias.clone();
+            let rooted_alias = Self::rooted_alias(&field.alias);
+            let mut key = rooted_alias.clone();
             if field.has_wildcard {
-                key = self.resolve_wildcard_alias(&field.alias, path)?;
+                key = self.resolve_wildcard_alias(&rooted_alias, path)?;
             }
             let mut value = self.json_map.get(&key).cloned().ok_or_else(|| {
                 format!("Key {key} not found in JSON map for model {model_name} at path {path}")
