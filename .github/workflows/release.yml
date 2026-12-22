@@ -85,6 +85,7 @@ jobs:
       - uses: PyO3/maturin-action@v1
         with:
           command: upload
-          args: --non-interactive ${{ github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi' && '--repository testpypi' || '' }} dist/*
+          args: --non-interactive dist/*
         env:
+          MATURIN_REPOSITORY: ${{ github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi' && 'testpypi' || 'pypi' }}
           MATURIN_PYPI_TOKEN: ${{ github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi' && secrets.TEST_PYPI_API_TOKEN || secrets.PYPI_API_TOKEN }}
