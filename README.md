@@ -2,7 +2,7 @@
 
 [![PyPI version](https://badge.fury.io/py/etl-jsonparse.svg)](https://pypi.org/project/etl-jsonparse/)
 
-Parse JSON into tabular datasets using pydantic or sqlmodel models.
+Parse JSON into tabular datasets using pydantic models. Take complex, multi-grain json records and parse them into simple tabular datasets with proper foreign keys.
 
 ## Installation
 
@@ -10,7 +10,7 @@ Install `etl-jsonparse` using your preferred package manager.
 
 ## How To
 
-1. Add the json paths as aliases to the model fields
+1. Add the json paths as aliases to the model (pydantic or sqlmodel) fields
 
 ```python
 class Invoice(SQLModel, table=True):

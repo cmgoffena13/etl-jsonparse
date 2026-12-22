@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "etl-jsonparse"
 version = "0.1.2"
-description = "Parse JSON into tabular datasets using pydantic or sqlmodel models."
+description = "Parse JSON into tabular datasets using pydantic models."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
