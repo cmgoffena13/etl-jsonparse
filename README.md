@@ -10,7 +10,7 @@ Install `etl-jsonparse` using your preferred package manager.
 
 ## How To
 
-1. Add the json paths as aliases to the model (pydantic or sqlmodel) fields
+1. Add the json paths as aliases to the model fields (pydantic or sqlmodel)
 
 ```python
 class Invoice(SQLModel, table=True):
