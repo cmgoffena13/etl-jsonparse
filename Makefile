@@ -17,14 +17,14 @@ format:
 	uv run -- ruff format
 
 lint:
-	cargo clippy --fix --allow-dirty --allow-staged
+	cargo clippy --fix --allow-dirty --allow-staged --features python
 	uv run -- ruff check --fix
 
 type-check:
 	uv run -- ty check
 
 test:
-	cargo test
+	cargo test --features python
 	uv run -- pytest -v
 
 build:

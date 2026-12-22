@@ -1,0 +1,52 @@
+{
+  "id": "inv-1",
+  "total_amount": 42.5,
+  "geo": {
+    "latitude": 40.1,
+    "longitude": -74.2
+  },
+  "payment_details": {
+    "method": "card",
+    "last4": "4242"
+  },
+  "invoice_items": [
+    {
+      "id": "item-1",
+      "sku": "sku-a",
+      "description": "Widget",
+      "quantity": 2,
+      "unit_price": 10.0,
+      "tags": ["sale", "new"],
+      "transactions": [
+        {
+          "tx_id": "tx-1",
+          "amount": 20.0,
+          "payment_method": "card",
+          "timestamp": "2026-01-15T12:00:00"
+        }
+      ]
+    },
+    {
+      "id": "item-2",
+      "sku": "sku-b",
+      "description": null,
+      "quantity": 1,
+      "unit_price": 22.5,
+      "tags": null,
+      "transactions": [
+        {
+          "tx_id": "tx-2",
+          "amount": 12.5,
+          "payment_method": "cash",
+          "timestamp": "2026-01-15T12:05:00"
+        },
+        {
+          "tx_id": "tx-3",
+          "amount": 10.0,
+          "payment_method": "card",
+          "timestamp": "2026-01-15T12:06:00"
+        }
+      ]
+    }
+  ]
+}

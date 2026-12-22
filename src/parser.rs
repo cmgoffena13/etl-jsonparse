@@ -16,6 +16,7 @@ pub struct JsonParser {
     cached_index_pattern: Regex,
     cached_all_aliases_regex: Regex,
     models_records: HashMap<String, Vec<Value>>,
+    missing_field_warnings: Vec<String>,
 }
 
 impl JsonParser {
@@ -143,11 +144,16 @@ impl JsonParser {
             cached_models_common_path_regex,
             cached_index_pattern: Regex::new(r"\[(\d+)\]").unwrap(),
             cached_all_aliases_regex,
+            missing_field_warnings: Vec::new(),
         })
     }
 
     fn rooted_alias(alias: &str) -> String {
         format!("root.{alias}")
+    }
+
+    fn without_root(path: &str) -> &str {
+        path.strip_prefix("root.").unwrap_or("")
     }
 
     fn fullmatch(pattern: &Regex, path: &str) -> bool {
@@ -187,7 +193,12 @@ impl JsonParser {
                     }
                 }
                 if !index_found {
-                    return Err(format!("Wildcard alias {alias} not found in path {path}").into());
+                    return Err(format!(
+                        "Wildcard alias {} not found in path {}",
+                        Self::without_root(alias),
+                        Self::without_root(path)
+                    )
+                    .into());
                 }
             } else {
                 resolved_pieces.push(alias_piece.to_string());
@@ -201,25 +212,42 @@ impl JsonParser {
     }
 
     fn extract_values_from_json_map(
-        &self,
+        &mut self,
         model_name: &str,
         path: &str,
     ) -> Result<Value, Box<dyn std::error::Error>> {
         let mut data = serde_json::Map::new();
+        let mut missing_field_warnings = Vec::new();
         for field in &self.cached_models_fields[model_name] {
             let rooted_alias = Self::rooted_alias(&field.alias);
             let mut key = rooted_alias.clone();
             if field.has_wildcard {
                 key = self.resolve_wildcard_alias(&rooted_alias, path)?;
             }
-            let mut value = self.json_map.get(&key).cloned().ok_or_else(|| {
-                format!("Key {key} not found in JSON map for model {model_name} at path {path}")
-            })?;
-            if value.is_array() {
+            let mut value = if let Some(value) = self.json_map.get(&key).cloned() {
+                value
+            } else {
+                let display_path = Self::without_root(path);
+                let warning = if display_path.is_empty() {
+                    format!(
+                        "Key {} not found in JSON map for model {model_name}",
+                        Self::without_root(&key)
+                    )
+                } else {
+                    format!(
+                        "Key {} not found in JSON map for model {model_name} at path {display_path}",
+                        Self::without_root(&key)
+                    )
+                };
+                missing_field_warnings.push(warning);
+                Value::Null
+            };
+            if value.is_array() || value.is_object() {
                 value = Value::String(value.to_string());
             }
             data.insert(field.alias.clone(), value);
         }
+        self.missing_field_warnings.extend(missing_field_warnings);
         Ok(Value::Object(data))
     }
 
@@ -282,10 +310,15 @@ impl JsonParser {
         self.json_map.clear();
     }
 
+    pub(crate) fn take_missing_field_warnings(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.missing_field_warnings)
+    }
+
     pub fn parse(
         &mut self,
         json: &Value,
     ) -> Result<&HashMap<String, Vec<Value>>, Box<dyn std::error::Error>> {
+        self.missing_field_warnings.clear();
         if let Some(items) = json.as_array() {
             self.clear_models_records();
             for json_obj in items {

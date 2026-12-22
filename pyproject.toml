@@ -13,6 +13,35 @@ license-files = ["LICENSE"]
 dependencies = ["pydantic>=2"]
 urls.Homepage = "https://github.com/cmgoffena13/etl-jsonparse"
 
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+force-exclude = true  # Honor exclude on pre-commit pass filenames
+lint.extend-select = [
+    "A",     # Builtins
+    "DTZ",   # Datetime
+    "SIM",   # Simplify
+    "I",     # Isort Imports
+    "S",     # Bandit
+    "PT",    # Pytest
+    "B",     # BugBear
+    "N",     # Naming Conventions
+    "RUF",   # Ruff Specific Rules
+    "PTH",   # Pathlib
+    "ARG",   # Unused Args
+    "C4",    # Force Current List Comprehensions
+    "RET",   # Return Checks
+    "E501",  # Line Too Long
+    "ANN401" # No 'Any'
+]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["S101"]  # Proper use of assert
+
+[tool.pytest.ini_options]
+testpaths = [ "python/jsonparse/tests" ]
+pythonpath = [ "." ]
+
 [tool.maturin]
 features = ["python"]
 python-source = "python"
