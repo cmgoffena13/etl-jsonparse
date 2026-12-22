@@ -72,5 +72,5 @@ invoice_item_transaction_records = parsed_records[InvoiceItemTransaction.__name_
 ## Need To Know
 
 1. Use the `[*]` syntax to represent JSON arrays.
-2. If you designate a field that is a `key:value`, it will cast it as a string value.
+2. If you designate a field that is a `key:value` or single value array (`['a', 'b', 'c']`), it will cast it as a string value.
 3. Respect the grain. Understand that the lowest nest (`[*]`) you go down into it is the lowest granularity of the model.
