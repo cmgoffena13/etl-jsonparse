@@ -2,7 +2,7 @@
 
 [![PyPI version](https://badge.fury.io/py/etl-jsonparse.svg)](https://pypi.org/project/etl-jsonparse/)
 
-Parse JSON into tabular datasets using pydantic models. Take complex, multi-grain json records and parse them into simple tabular datasets with proper foreign keys.
+Parse JSON into tabular datasets using pydantic models. Take complex, multi-grain JSON records and parse them into simple tabular records with proper foreign keys.
 
 ## Installation
 
@@ -73,4 +73,4 @@ invoice_item_transaction_records = parsed_records[InvoiceItemTransaction.__name_
 
 1. Use the `[*]` syntax to represent JSON arrays.
 2. If you designate a field that is a `key:value` or single value array (`['a', 'b', 'c']`), it will cast it as a string value.
-3. Respect the grain. Understand that the lowest nested array (`[*]`) you go down into it is the lowest granularity of the model.
+3. Respect the grain. Understand that the lowest nested array (`[*]`) you go down into is the lowest granularity of the model.
