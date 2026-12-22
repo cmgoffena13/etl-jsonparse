@@ -33,11 +33,11 @@ class InvoiceItem(SQLModel, table=True):
 
 
 class InvoiceItemTransaction(SQLModel, table=True):
-    tx_id: str = Field(
-        primary_key=True, alias="invoice_items[*].transactions[*].tx_id"
-    )
     invoice_item_id: str = Field(
         foreign_key="invoiceitem.id", alias="invoice_items[*].id"
+    )
+    tx_id: str = Field(
+        primary_key=True, alias="invoice_items[*].transactions[*].tx_id"
     )
     invoice_id: str = Field(foreign_key="invoice.id", alias="id")
     amount: float = Field(alias="invoice_items[*].transactions[*].amount")
