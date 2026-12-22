@@ -145,7 +145,152 @@ impl JsonParser {
         })
     }
 
-    // pub fn parse(&mut self, json: &Value) -> &HashMap<String, Vec<Value>> {
-    //     {}
-    // }
+    fn fullmatch(pattern: &Regex, path: &str) -> bool {
+        pattern
+            .find(path)
+            .is_some_and(|matched| matched.start() == 0 && matched.end() == path.len())
+    }
+
+    fn path_in_aliases(&self, path: &str) -> bool {
+        Self::fullmatch(&self.cached_all_aliases_regex, path)
+    }
+
+    fn resolve_wildcard_alias(
+        &self,
+        alias: &str,
+        path: &str,
+    ) -> Result<String, Box<dyn std::error::Error>> {
+        let alias_pieces: Vec<&str> = alias.split('.').collect();
+        let path_pieces: Vec<&str> = path.split('.').collect();
+        let mut resolved_pieces: Vec<String> = Vec::new();
+
+        let mut path_cursor = 0;
+        for alias_piece in alias_pieces {
+            if alias_piece.contains("[*]") {
+                let key = alias_piece.split('[').next().unwrap_or("");
+                let mut index_found = false;
+                for (index, current_path_piece) in path_pieces.iter().enumerate().skip(path_cursor)
+                {
+                    if current_path_piece.starts_with(&format!("{key}["))
+                        && let Some(matched) =
+                            self.cached_index_pattern.captures(current_path_piece)
+                    {
+                        resolved_pieces.push(format!("{key}[{}]", &matched[1]));
+                        path_cursor = index + 1;
+                        index_found = true;
+                        break;
+                    }
+                }
+                if !index_found {
+                    return Err(format!("Wildcard alias {alias} not found in path {path}").into());
+                }
+            } else {
+                resolved_pieces.push(alias_piece.to_string());
+                if path_cursor < path_pieces.len() && path_pieces[path_cursor] == alias_piece {
+                    path_cursor += 1;
+                }
+            }
+        }
+
+        Ok(resolved_pieces.join("."))
+    }
+
+    fn extract_values_from_json_map(
+        &self,
+        model_name: &str,
+        path: &str,
+    ) -> Result<Value, Box<dyn std::error::Error>> {
+        let mut data = serde_json::Map::new();
+        for field in &self.cached_models_fields[model_name] {
+            let mut key = field.alias.clone();
+            if field.has_wildcard {
+                key = self.resolve_wildcard_alias(&field.alias, path)?;
+            }
+            let mut value = self.json_map.get(&key).cloned().ok_or_else(|| {
+                format!("Key {key} not found in JSON map for model {model_name} at path {path}")
+            })?;
+            if value.is_array() {
+                value = Value::String(value.to_string());
+            }
+            data.insert(field.alias.clone(), value);
+        }
+        Ok(Value::Object(data))
+    }
+
+    fn extract_models_records(&mut self, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+        let model_names: Vec<String> = self
+            .cached_models_common_path_regex
+            .keys()
+            .cloned()
+            .collect();
+        for model_name in model_names {
+            if Self::fullmatch(&self.cached_models_common_path_regex[&model_name], path) {
+                let data = self.extract_values_from_json_map(&model_name, path)?;
+                self.models_records.get_mut(&model_name).unwrap().push(data);
+            }
+        }
+        Ok(())
+    }
+
+    fn walk_json(&mut self, json: &Value, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+        if self.path_in_aliases(path) {
+            self.json_map.insert(path.to_string(), json.clone());
+        }
+
+        if let Some(object) = json.as_object() {
+            for (key, value) in object {
+                let field_path = format!("{path}.{key}");
+                if self.path_in_aliases(&field_path) {
+                    self.json_map.insert(field_path.clone(), value.clone());
+                }
+                if value.is_object() || value.is_array() {
+                    self.walk_json(value, &field_path)?;
+                }
+            }
+            self.extract_models_records(path)?;
+        }
+
+        if let Some(list) = json.as_array() {
+            for (index, value) in list.iter().enumerate() {
+                let field_path = format!("{path}[{index}]");
+                if self.path_in_aliases(&field_path) {
+                    self.json_map.insert(field_path.clone(), value.clone());
+                }
+                if value.is_object() || value.is_array() {
+                    self.walk_json(value, &field_path)?;
+                }
+            }
+            self.extract_models_records(path)?;
+        }
+
+        Ok(())
+    }
+
+    fn clear_models_records(&mut self) {
+        for records in self.models_records.values_mut() {
+            records.clear();
+        }
+    }
+
+    fn clear_json_map(&mut self) {
+        self.json_map.clear();
+    }
+
+    pub fn parse(
+        &mut self,
+        json: &Value,
+    ) -> Result<&HashMap<String, Vec<Value>>, Box<dyn std::error::Error>> {
+        if let Some(items) = json.as_array() {
+            self.clear_models_records();
+            for json_obj in items {
+                self.clear_json_map();
+                self.walk_json(json_obj, "root")?;
+            }
+        } else if json.is_object() {
+            self.clear_models_records();
+            self.clear_json_map();
+            self.walk_json(json, "root")?;
+        }
+        Ok(&self.models_records)
+    }
 }
