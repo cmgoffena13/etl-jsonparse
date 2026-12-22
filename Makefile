@@ -1,4 +1,4 @@
-.PHONY: install format lint type-check test ready release
+.PHONY: install format lint type-check test ready release bump major minor patch
 
 install:
 	cargo build
@@ -34,3 +34,11 @@ ready: build lint format type-check test
 
 release:
 	cargo build --release
+
+bump:
+	uv version --bump $(filter major minor patch,$(MAKECMDGOALS))
+	sed -i '' "s/^version = \".*\"/version = \"$$(uv version --short)\"/" Cargo.toml
+	cargo update -p jsonparse
+
+major minor patch:
+	@:
