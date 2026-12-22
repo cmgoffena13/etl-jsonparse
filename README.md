@@ -44,7 +44,8 @@ class InvoiceItemTransaction(SQLModel, table=True):
     payment_method: str = Field(
         alias="invoice_items[*].transactions[*].payment_method"
     )
-    timestamp: datetime = Field(alias="invoice_items[*].transactions[*].timestamp"```
+    timestamp: datetime = Field(alias="invoice_items[*].transactions[*].timestamp"
+```
 
 2. Parse the JSON records into the model formats
 ```python
