@@ -4,6 +4,10 @@
 
 Parse JSON into tabular datasets using pydantic or sqlmodel models.
 
+## Installation
+
+Install `etl-jsonparse` using your preferred package manager.
+
 ## How To
 
 1. Add the json paths as aliases to the model fields
