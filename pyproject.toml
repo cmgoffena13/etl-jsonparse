@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "jsonparse"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2"]
+
+[tool.maturin]
+features = ["python"]
+python-source = "python"
+module-name = "jsonparse._native"
+
+[dependency-groups]
+dev = [
+    "maturin>=1.16.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]

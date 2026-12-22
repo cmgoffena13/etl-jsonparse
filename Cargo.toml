@@ -3,7 +3,14 @@ name = "jsonparse"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 regex = "1.13.2"
 serde_json = "1.0.157"
 thiserror = "2.0.21"
+pyo3 = { version = "0.30.1", optional = true, features = ["extension-module"] }
+
+[features]
+python = ["dep:pyo3"]
